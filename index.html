@@ -66,10 +66,11 @@ section{display:none}section.on{display:block}
 <section id="anuencia"></section>
 <section id="ponderacao"></section>
 <section id="pendencias"></section>
+<section id="coord"></section>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:700;gap:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;color:var(--mute);text-decoration:none;font-size:10.5px;font-weight:700;gap:3px}
 nav a svg{width:21px;height:21px}nav a.on{color:var(--or)}
 #cfg{position:fixed;inset:0;background:#0008;z-index:9;display:none;align-items:flex-end}#cfg.on{display:flex}
 #cfg .sheet{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px;max-height:90vh;overflow:auto}
@@ -81,6 +82,7 @@ nav a svg{width:21px;height:21px}nav a.on{color:var(--or)}
   <a href="#anuencia" data-s="anuencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Anuência</a>
   <a href="#ponderacao" data-s="ponderacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Ponderação</a>
   <a href="#pendencias" data-s="pendencias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Pendências</a>
+  <a href="#coord" data-s="coord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Coord.</a>
 </nav>
 <div id="cfg"><div class="sheet">
   <div class="b" style="font-size:17px">Ajustes</div>
@@ -89,6 +91,7 @@ nav a svg{width:21px;height:21px}nav a.on{color:var(--or)}
   <label>Dias úteis na semana<input id="cDu" inputmode="numeric"></label>
   <label>Meta de CPFs por vendedor no dia<input id="cCpf" inputmode="numeric"></label>
   <label>Códigos que não aparecem (separados por vírgula)<input id="cHide"></label>
+  <label>Entrada de cada vendedor (código e mês, ex.: 9286 01/2026, 7101 09/2026)<input id="cEnt"></label>
   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn" id="cSave" style="flex:1">Salvar</button><button class="btn" id="cClose" style="flex:1;background:var(--line);color:var(--ink)">Fechar</button></div>
   <p class="sm mute" id="cInfo" style="margin-top:12px"></p>
 </div></div>
@@ -150,8 +153,12 @@ function run({dig,pag,day,track}){
   if(r.rp&&r.st==='aberto'&&r.cx==='Benefício Bloqueado Refin'&&paidADE.has(r.adev)){S1.rb++;S1.rbb+=r.b}
   if(r.port&&trackSet.size){const h=fnv(r.ff);if(trackSet.has(h)){let o;if(r.st==='pago')o='p';else if(r.st==='cancelado')o='c';else if(r.cx==='Saldo informado-Aguardando pagamento de dívida')o='a';else if(/^Com Intenção/i.test(r.cx)||r.dps)o='i';else o='x';out[h]=o}}}
  for(const c in cpfDay)s(c).cpf=cpfDay[c].size;
+ const w0=addDays(day,-13);const W={};const wd=new Set();const wcpf={};
+ for(const r of R){if(!r.port||!r.dig||r.dig<w0||r.dig>day)continue;wd.add(r.dig);const k=r.cpf+'|'+r.nc;const redig=(keyDig[k]||[]).some(x=>x<r.dig&&x>=addDays(r.dig,-15));if(redig)continue;
+  const w=W[r.c]||(W[r.c]={dig:0,form:0,desb:0,canc:0,days:new Set()});w.dig+=r.b;if(r.form)w.form+=r.b;if(r.desb)w.desb+=r.b;if(r.st==='cancelado'&&!r.form)w.canc+=r.b;w.days.add(r.dig);(wcpf[r.c]||(wcpf[r.c]=new Set())).add(r.cpf+'|'+r.dig)}
+ const win={};for(const c in W){const w=W[c];win[c]={dig:Math.round(w.dig),form:Math.round(w.form),desb:Math.round(w.desb),cpf:(wcpf[c]||new Set()).size,dias:w.days.size}}
  for(const c in S){const v=S[c];for(const k in v)if(typeof v[k]==='number')v[k]=Math.round(v[k])}
- return {day,sellers:S,week,peaks,anu,pgDay,pgPort:Math.round(pgPort),sal,salB:Math.round(salB),salN,salBk,out,rows:R.length,pagN}}
+ return {day,sellers:S,week,peaks,anu,pgDay,pgPort:Math.round(pgPort),sal,salB:Math.round(salB),salN,salBk,out,rows:R.length,pagN,win,wdays:wd.size}}
 </script>
 
 <script>
@@ -218,9 +225,43 @@ function rPond(){const L=sellers().map(([c,v])=>[c,v.pago,v.int,v.pago+v.int]).f
 function rPend(){const L=sellers();const sec=(t,key,kb,note)=>{const x=L.filter(([,v])=>v[key]).sort((a,b)=>b[1][kb]-a[1][kb]);const n=x.reduce((a,[,v])=>a+v[key],0),b=x.reduce((a,[,v])=>a+v[kb],0);return `<div class="card"><h2>${t}</h2>${note?`<p class="pad sm mute" style="margin:0">${note}</p>`:''}<table><tr><th>Código</th><th>Contr.</th><th>Bruto</th></tr>${x.map(([c,v])=>`<tr><td>${nameOf(c)}</td><td class="b">${v[key]}</td><td>${k(v[kb])}</td></tr>`).join('')||'<tr><td colspan=3 class="g b">Nada pendente</td></tr>'}<tr class="tot"><td>Total</td><td>${n}</td><td>${k(b)}</td></tr></table></div>`};
  $('pendencias').innerHTML=sec('Saldo com divergência','div','divb','Aguardando resposta do corretor.')+sec('Cancelado no banco · resposta do corretor','cab','cabb')+sec('Refin bloqueado com a port paga','rb','rbb','O cliente precisa desbloquear de novo pro refin (valor do refin).')}
 
+function entradas(){const m={};const t=(CFG.ent||'');const re=/(\d{4})\D+?(\d{1,2})\s*[\/\-]\s*(\d{2,4})/g;let x;while(x=re.exec(t)){let y=+x[3];if(y<100)y+=2000;m[x[1]]=y*12+(+x[2]-1)}return m}
+function rCoord(){const d=DATA;const L=sellers();const E=entradas();const cur=(+d.day.slice(0,4))*12+(+d.day.slice(5,7)-1);
+ const P=L.map(([c,v])=>{const t=v.pago+v.int;const w=(d.win||{})[c]||{dig:0,form:0,desb:0,cpf:0,dias:0};const code=c.split(' - ')[0];const meses=E[code]!=null?cur-E[code]:null;return {c,code,pago:v.pago,t,b:bonus(t),bh:bonus(v.pago),nx:nextF(t),w,cpfd:w.dias?w.cpf/w.dias:0,fr:w.dig?w.form/w.dig:0,dr:w.form?w.desb/w.form:0,meses}}).filter(p=>p.t>0||p.w.dig>0);
+ const G=P.reduce((a,p)=>a+p.b,0),GH=P.reduce((a,p)=>a+p.bh,0);
+ const med=a=>{const s=a.slice().sort((x,y)=>x-y);const n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+ const mT=med(P.map(p=>p.t)),mC=med(P.map(p=>p.cpfd)),mF=med(P.filter(p=>p.w.dig).map(p=>p.fr)),mD=med(P.filter(p=>p.w.form).map(p=>p.dr));
+ // com quem trabalhar: ganho pra mim por R$ faltante
+ const opp=P.filter(p=>p.nx).map(p=>({...p,falta:p.nx[0]-p.t,extra:(p.nx[1]-p.b)/2})).filter(p=>p.falta<=40000).sort((a,b)=>a.falta/a.extra-b.falta/b.extra).slice(0,6);
+ // gargalo por vendedor
+ const garg=p=>{const g=[];if(p.cpfd<mC*.75)g.push('poucos CPFs');if(p.w.dig&&p.fr<mF-.1)g.push('assinatura');if(p.w.form&&p.dr<mD-.1)g.push('desbloqueio');return g};
+ const fora=P.filter(p=>p.t<mT*.6&&(p.cpfd<mC*.75||(p.w.dig&&p.fr<mF-.1)||(p.w.form&&p.dr<mD-.1)));
+ const vet=fora.filter(p=>p.meses==null||p.meses>=3),novos=P.filter(p=>p.meses!=null&&p.meses<3&&(p.t>=mT||p.cpfd>=mC));
+ // onde mexer: etapa da sala
+ const TD=P.reduce((a,p)=>a+p.w.dig,0),TF=P.reduce((a,p)=>a+p.w.form,0),TDb=P.reduce((a,p)=>a+p.w.desb,0);
+ const fr=TD?TF/TD:0,dr=TF?TDb/TF:0;const top=P.slice().sort((a,b)=>b.t-a.t).slice(0,3);const tf=med(top.map(p=>p.fr)),td=med(top.map(p=>p.dr));
+ const gF=Math.max(0,(tf-fr)*TD*dr),gD=Math.max(0,(td-dr)*TF);
+ const row=(p,extra)=>`<tr><td>${nameOf(p.c)}${p.meses!=null?` <span class="sm mute">${p.meses<1?'<1 mês':p.meses+(p.meses===1?' mês':' meses')}</span>`:''}<div class="sm r">${garg(p).length?'perde em: '+garg(p).join(', '):''}</div></td>${extra}</tr>`;
+ const ind=p=>`<td>${k(p.t)}</td><td>${p.cpfd.toFixed(1).replace('.',',')}</td>`;
+ $('coord').innerHTML=`<div class="card"><h2>Meu ganho · ${dm(d.day).slice(3)}/${d.day.slice(0,4)}</h2><div class="kpis">
+ <div class="kpi"><div class="t">Se a intenção pagar</div><div class="v g">${brl(G/2)}</div><div class="sm mute">50% de ${brl(G)} em bônus</div></div>
+ <div class="kpi"><div class="t">Só com o pago</div><div class="v">${brl(GH/2)}</div><div class="sm mute">50% de ${brl(GH)}</div></div></div>
+ <p class="pad sm mute" style="margin:0">${P.filter(p=>p.b).length} vendedores em faixa de bônus · ${P.filter(p=>!p.b).length} abaixo de R$ 60 mil de ponderado.</p></div>
+ <div class="card"><h2>Com quem trabalhar</h2><p class="pad sm mute" style="margin:0">Quem está mais perto de subir de faixa, pelo que rende pra você por real que falta.</p>
+ <table class="tight"><tr><th>Vendedor</th><th>Falta</th><th>Pra você</th></tr>${opp.map(p=>`<tr><td>${nameOf(p.c)}<div class="sm mute">${k(p.t)} → ${k(p.nx[0])}</div></td><td class="b">${k(p.falta)}</td><td class="g b">+${brl(p.extra)}</td></tr>`).join('')||'<tr><td colspan=3 class="mute">Ninguém a menos de R$ 40 mil da próxima faixa.</td></tr>'}</table></div>
+ <div class="card"><h2>Onde mexer na sala</h2><p class="pad sm mute" style="margin:0">Últimos 14 dias, port, bruto. Comparado com o top 3 da sala.</p>
+ <table class="tight"><tr><th>Etapa</th><th>Sala</th><th>Top 3</th><th>Ganho</th></tr>
+ <tr><td>Assinatura (formalizou ÷ digitou)</td><td>${pct(fr)}</td><td>${pct(tf)}</td><td class="g b">${k(gF)}</td></tr>
+ <tr><td>Desbloqueio (desbloqueou ÷ formalizou)</td><td>${pct(dr)}</td><td>${pct(td)}</td><td class="g b">${k(gD)}</td></tr></table>
+ <p class="pad sm mute" style="margin:0">"Ganho" = desbloqueado a mais em 14 dias se a sala tivesse a taxa do top 3. CPFs por dia: mediana da sala ${mC.toFixed(1).replace('.',',')}.</p></div>
+ <div class="card"><h2>Fora do padrão${Object.keys(E).length?' · veteranos':''}</h2><p class="pad sm mute" style="margin:0">Projeção abaixo de 60% da mediana (${k(mT)}) e pelo menos um índice ruim nos últimos 14 dias.</p>
+ <table class="tight"><tr><th>Vendedor</th><th>Proj.</th><th>CPF/dia</th></tr>${vet.map(p=>row(p,ind(p))).join('')||'<tr><td colspan=3 class="g b">Ninguém fora do padrão</td></tr>'}</table>
+ ${Object.keys(E).length?'':'<p class="pad sm mute" style="margin:0">Pra separar veterano de novo, preencha a entrada de cada vendedor na engrenagem.</p>'}</div>
+ ${Object.keys(E).length?`<div class="card"><h2>Novos se destacando</h2><p class="pad sm mute" style="margin:0">Menos de 3 meses de casa e acima da mediana da sala em projeção ou CPFs.</p><table class="tight"><tr><th>Vendedor</th><th>Proj.</th><th>CPF/dia</th></tr>${novos.map(p=>row(p,ind(p))).join('')||'<tr><td colspan=3 class="mute">Nenhum novo acima da mediana.</td></tr>'}</table></div>`:''}
+ <div class="card"><h2>Todos · últimos 14 dias</h2><table class="tight"><tr><th>Vendedor</th><th>CPF/dia</th><th>Assin.</th><th>Desbl.</th></tr>${P.slice().sort((a,b)=>b.t-a.t).map(p=>`<tr><td>${nameOf(p.c)}</td><td class="${p.cpfd>=mC?'g':p.cpfd>=mC*.75?'y':'r'} b">${p.cpfd.toFixed(1).replace('.',',')}</td><td class="${p.fr>=mF?'g':p.fr>=mF-.1?'y':'r'}">${pct(p.fr)}</td><td class="${p.dr>=mD?'g':p.dr>=mD-.1?'y':'r'}">${pct(p.dr)}</td></tr>`).join('')}</table></div>`}
 function render(){if(!DATA)return;$('empty').style.display='none';$('when').textContent='Relatório de '+dm(DATA.day)+(DATA.hora?' às '+DATA.hora:'')+(DATA.pagN!=null?(DATA.pagN||DATA.withPag?' · com pagos':' · sem pagos'):'');
- for(const f of [rHoje,rSaldos,rAnu,rPond,rPend]){try{f()}catch(e){console.error(e)}}route()}
-function route(){const h=(location.hash||'#hoje').slice(1);const id=['hoje','saldos','anuencia','ponderacao','pendencias'].includes(h)?h:'hoje';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',!!DATA&&s.id===id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===id));window.scrollTo(0,0)}
+ for(const f of [rHoje,rSaldos,rAnu,rPond,rPend,rCoord]){try{f()}catch(e){console.error(e)}}route()}
+function route(){const h=(location.hash||'#hoje').slice(1);const id=['hoje','saldos','anuencia','ponderacao','pendencias','coord'].includes(h)?h:'hoje';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',!!DATA&&s.id===id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===id));window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 /* ---------- storage ---------- */
@@ -256,9 +297,9 @@ $('file').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
   render();await save()}catch(err){console.error(err);st('Não deu pra ler: '+(err.message||err),0)}});
 
 /* ---------- ajustes ---------- */
-$('cfgBtn').onclick=()=>{$('cMf').value=CFG.mf;$('cMd').value=CFG.md;$('cDu').value=CFG.du;$('cCpf').value=CFG.cpf;$('cHide').value=CFG.hide;$('cfg').classList.add('on')};
+$('cfgBtn').onclick=()=>{$('cMf').value=CFG.mf;$('cMd').value=CFG.md;$('cDu').value=CFG.du;$('cCpf').value=CFG.cpf;$('cHide').value=CFG.hide;$('cEnt').value=CFG.ent||'';$('cfg').classList.add('on')};
 $('cClose').onclick=()=>$('cfg').classList.remove('on');
-$('cSave').onclick=async()=>{const n=v=>Number(String(v).replace(/\D/g,''))||0;CFG={mf:n($('cMf').value)||CFG.mf,md:n($('cMd').value)||CFG.md,du:n($('cDu').value)||5,cpf:n($('cCpf').value)||12,hide:$('cHide').value};$('cfg').classList.remove('on');render();LS.set('cfg',CFG);if(db){try{await db.doc('data/users/'+uid+'/cfg').set(CFG)}catch(e){}}};
+$('cSave').onclick=async()=>{const n=v=>Number(String(v).replace(/\D/g,''))||0;CFG={mf:n($('cMf').value)||CFG.mf,md:n($('cMd').value)||CFG.md,du:n($('cDu').value)||5,cpf:n($('cCpf').value)||12,hide:$('cHide').value,ent:$('cEnt').value};$('cfg').classList.remove('on');render();LS.set('cfg',CFG);if(db){try{await db.doc('data/users/'+uid+'/cfg').set(CFG)}catch(e){}}};
 
 /* ---------- start ---------- */
 const c0=LS.get('cfg');if(c0)CFG=Object.assign(CFG,c0);const t0=LS.get('track');if(t0)TRACK=t0;const a0=LS.get('atual');if(a0){DATA=a0;render()}else route();
