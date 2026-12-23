@@ -92,6 +92,7 @@ nav a svg{width:21px;height:21px}nav a.on{color:var(--or)}
   <label>Meta de CPFs por vendedor no dia<input id="cCpf" inputmode="numeric"></label>
   <label>Códigos que não aparecem (separados por vírgula)<input id="cHide"></label>
   <label>Entrada de cada vendedor (código e mês, ex.: 9286 01/2026, 7101 09/2026)<input id="cEnt"></label>
+  <label>Vencimento da experiência (código e data, ex.: 7101 13/01/2027)<input id="cExp"></label>
   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn" id="cSave" style="flex:1">Salvar</button><button class="btn" id="cClose" style="flex:1;background:var(--line);color:var(--ink)">Fechar</button></div>
   <p class="sm mute" id="cInfo" style="margin-top:12px"></p>
 </div></div>
@@ -226,6 +227,11 @@ function rPend(){const L=sellers();const sec=(t,key,kb,note)=>{const x=L.filter(
  $('pendencias').innerHTML=sec('Saldo com divergência','div','divb','Aguardando resposta do corretor.')+sec('Cancelado no banco · resposta do corretor','cab','cabb')+sec('Refin bloqueado com a port paga','rb','rbb','O cliente precisa desbloquear de novo pro refin (valor do refin).')}
 
 function entradas(){const m={};const t=(CFG.ent||'');const re=/(\d{4})\D+?(\d{1,2})\s*[\/\-]\s*(\d{2,4})/g;let x;while(x=re.exec(t)){let y=+x[3];if(y<100)y+=2000;m[x[1]]=y*12+(+x[2]-1)}return m}
+function expCard(P,L,mT){const X=expers().filter(e=>!hidden(e.code));if(!X.length)return '';const h=new Date();h.setHours(0,0,0,0);const p2=n=>String(n).padStart(2,'0');
+ const rows=X.map(e=>{const p=P.find(q=>q.code===e.code);const s=L.find(([c])=>c.split(' - ')[0]===e.code);const n=Math.round((e.v-h)/864e5);const cl=n<=14?'r':n<=30?'y':'mute';const t=p?p.t:0;const r=mT?t/mT:0;
+  return `<tr><td>${s?nameOf(s[0]):esc(e.code)}<div class="sm mute">${p?p.cpfd.toFixed(1).replace('.',',')+' CPFs/dia':'sem venda no relatório'}</div></td><td class="${cl} b">${p2(e.v.getDate())}/${p2(e.v.getMonth()+1)}<div class="sm">${n<0?'vencida':n===0?'hoje':n===1?'1 dia':n+' dias'}</div></td><td class="${t>=6e4?'g':r>=.6?'y':'r'} b">${k(t)}<div class="sm mute">${pct(r)} da mediana</div></td></tr>`}).join('');
+ return `<div class="card"><h2>Em experiência</h2><p class="pad sm mute" style="margin:0">Do vencimento mais próximo pro mais distante. Projeção = pago + intenção do mês.</p><table class="tight"><tr><th>Vendedor</th><th>Vence</th><th>Projeção</th></tr>${rows}</table></div>`}
+function expers(){const o=[];const re=/(\d{4})\D+?(\d{1,2})\/(\d{1,2})\/(\d{2,4})/g;let x;while(x=re.exec(CFG.exp||'')){let y=+x[4];if(y<100)y+=2000;o.push({code:x[1],v:new Date(y,+x[3]-1,+x[2])})}return o.sort((a,b)=>a.v-b.v)}
 function rCoord(){const d=DATA;const L=sellers();const E=entradas();const cur=(+d.day.slice(0,4))*12+(+d.day.slice(5,7)-1);
  const P=L.map(([c,v])=>{const t=v.pago+v.int;const w=(d.win||{})[c]||{dig:0,form:0,desb:0,cpf:0,dias:0};const code=c.split(' - ')[0];const meses=E[code]!=null?cur-E[code]:null;return {c,code,pago:v.pago,t,b:bonus(t),bh:bonus(v.pago),nx:nextF(t),w,cpfd:w.dias?w.cpf/w.dias:0,fr:w.dig?w.form/w.dig:0,dr:w.form?w.desb/w.form:0,meses}}).filter(p=>p.t>0||p.w.dig>0);
  const G=P.reduce((a,p)=>a+p.b,0),GH=P.reduce((a,p)=>a+p.bh,0);
@@ -254,6 +260,7 @@ function rCoord(){const d=DATA;const L=sellers();const E=entradas();const cur=(+
  <tr><td>Assinatura (formalizou ÷ digitou)</td><td>${pct(fr)}</td><td>${pct(tf)}</td><td class="g b">${k(gF)}</td></tr>
  <tr><td>Desbloqueio (desbloqueou ÷ formalizou)</td><td>${pct(dr)}</td><td>${pct(td)}</td><td class="g b">${k(gD)}</td></tr></table>
  <p class="pad sm mute" style="margin:0">"Ganho" = desbloqueado a mais em 14 dias se a sala tivesse a taxa do top 3. CPFs por dia: mediana da sala ${mC.toFixed(1).replace('.',',')}.</p></div>
+ ${expCard(P,L,mT)}
  <div class="card"><h2>Fora do padrão${Object.keys(E).length?' · veteranos':''}</h2><p class="pad sm mute" style="margin:0">Projeção abaixo de 60% da mediana (${k(mT)}) e pelo menos um índice ruim nos últimos 14 dias.</p>
  <table class="tight"><tr><th>Vendedor</th><th>Proj.</th><th>CPF/dia</th></tr>${vet.map(p=>row(p,ind(p))).join('')||'<tr><td colspan=3 class="g b">Ninguém fora do padrão</td></tr>'}</table>
  ${Object.keys(E).length?'':'<p class="pad sm mute" style="margin:0">Pra separar veterano de novo, preencha a entrada de cada vendedor na engrenagem.</p>'}</div>
@@ -297,9 +304,9 @@ $('file').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
   render();await save()}catch(err){console.error(err);st('Não deu pra ler: '+(err.message||err),0)}});
 
 /* ---------- ajustes ---------- */
-$('cfgBtn').onclick=()=>{$('cMf').value=CFG.mf;$('cMd').value=CFG.md;$('cDu').value=CFG.du;$('cCpf').value=CFG.cpf;$('cHide').value=CFG.hide;$('cEnt').value=CFG.ent||'';$('cfg').classList.add('on')};
+$('cfgBtn').onclick=()=>{$('cMf').value=CFG.mf;$('cMd').value=CFG.md;$('cDu').value=CFG.du;$('cCpf').value=CFG.cpf;$('cHide').value=CFG.hide;$('cEnt').value=CFG.ent||'';$('cExp').value=CFG.exp||'';$('cfg').classList.add('on')};
 $('cClose').onclick=()=>$('cfg').classList.remove('on');
-$('cSave').onclick=async()=>{const n=v=>Number(String(v).replace(/\D/g,''))||0;CFG={mf:n($('cMf').value)||CFG.mf,md:n($('cMd').value)||CFG.md,du:n($('cDu').value)||5,cpf:n($('cCpf').value)||12,hide:$('cHide').value,ent:$('cEnt').value};$('cfg').classList.remove('on');render();LS.set('cfg',CFG);if(db){try{await db.doc('data/users/'+uid+'/cfg').set(CFG)}catch(e){}}};
+$('cSave').onclick=async()=>{const n=v=>Number(String(v).replace(/\D/g,''))||0;CFG={mf:n($('cMf').value)||CFG.mf,md:n($('cMd').value)||CFG.md,du:n($('cDu').value)||5,cpf:n($('cCpf').value)||12,hide:$('cHide').value,ent:$('cEnt').value,exp:$('cExp').value};$('cfg').classList.remove('on');render();LS.set('cfg',CFG);if(db){try{await db.doc('data/users/'+uid+'/cfg').set(CFG)}catch(e){}}};
 
 /* ---------- start ---------- */
 const c0=LS.get('cfg');if(c0)CFG=Object.assign(CFG,c0);const t0=LS.get('track');if(t0)TRACK=t0;const a0=LS.get('atual');if(a0){DATA=a0;render()}else route();
