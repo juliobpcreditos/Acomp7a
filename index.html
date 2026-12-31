@@ -185,13 +185,13 @@ const hojeR=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getF
 const med=a=>{const x=a.slice().sort((p,q)=>p-q),n=x.length;return n?(n%2?x[(n-1)/2]:(x[n/2-1]+x[n/2])/2):0};
 const FX=[[60e3,800],[70e3,1000],[80e3,1300],[90e3,1600],[100e3,1800],[120e3,2200],[140e3,2500],[160e3,3200],[180e3,3750],[200e3,4200],[230e3,4750],[260e3,5000],[290e3,6000],[300e3,7000],[350e3,8000],[400e3,10000],[450e3,10750],[500e3,11500],[550e3,12250],[600e3,13000],[650e3,13750],[700e3,14500],[750e3,15250],[800e3,16250],[850e3,17250],[900e3,18250],[950e3,19000],[1e6,20000]];
 const bonus=v=>{let b=0;for(const[a,x]of FX)if(v>=a)b=x;return b},nextF=v=>FX.find(([a])=>v<a);
-let CFG={mf:1500000,md:1250000,du:5,cpf:12,hide:'1457,3117,5085,4736,9637,9822,1506',ent:'',exp:'',olho:true},DATA=null,TRACK={},HIST={},MES={},M=null;
+let CFG={mf:1250000,md:900000,du:5,cpf:12,hide:'1457,3117,5085,4736,9637,9822,1506',ent:'',exp:'',olho:true},DATA=null,TRACK={},HIST={},MES={},M=null;
 const LS={get(k){try{return JSON.parse(localStorage.getItem('a7_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('a7_'+k,JSON.stringify(v))}catch(e){}}};
 const fora=()=>new Set(CFG.hide.split(',').map(x=>x.trim()).filter(Boolean));
 const cap=x=>x?x[0].toUpperCase()+x.slice(1).toLowerCase():'';
 const entr=()=>{const m={};for(const x of String(CFG.ent||'').matchAll(/(\d{4})\D+?(\d{1,2})\s*[\/-]\s*(\d{2,4})/g)){let y=+x[3];if(y<100)y+=2000;m[x[1]]=y*12+(+x[2]-1)}return m};
 const exps=()=>[...String(CFG.exp||'').matchAll(/(\d{4})\D+?(\d{1,2})\/(\d{1,2})\/(\d{2,4})/g)].map(x=>({code:x[1],d:(x[4].length<4?'20':'')+x[4]+'-'+x[3].padStart(2,'0')+'-'+x[2].padStart(2,'0')}));
-const casa=n=>n==null?'':n<1?'entrou esse mês':n<12?pl(n,'mês de casa','meses de casa'):pl(Math.floor(n/12),'ano de casa','anos de casa');
+const casa=n=>n==null?'':n<1?'entrou esse mês':n<12?pl(n,'mês de casa','meses de casa'):pl(Math.floor(n/12),'ano','anos')+(n%12?' e '+pl(n%12,'mês','meses'):'')+' de casa';
 const quando=()=>dm(DATA.day)+(DATA.horaP||DATA.hora?' às '+(DATA.horaP>DATA.hora?DATA.horaP:DATA.hora):'');
 const ganho=v=>CFG.olho?R$(v):'R$\u00a0•••';
 
@@ -207,7 +207,7 @@ function calc(){
  for(const v of L){const c=[['c',v.cpf/(m.cpf||1)],['a',v.as==null?9:v.as/(m.as||1)],['d',v.de==null?9:v.de/(m.de||1)]].sort((a,b)=>a[1]-b[1])[0];
   const f=!v.w.v?'':c[1]>=.97?(v.cpf<CFG.cpf?'c':'ok'):c[0];v.foco=f==='c'?['Vender mais',c1(v.cpf)+' CPF por dia, meta '+CFG.cpf]:f==='a'?['Fazer assinar',pc(v.as)+' assina, sala '+pc(m.as)]:f==='d'?['Fazer desbloquear',pc(v.de)+' desbloqueia, sala '+pc(m.de)]:f==='ok'?['Em dia','no ritmo da sala']:['Sem venda','nos últimos 14 dias']}
  A.sort((a,b)=>b.p-a.p||b.t-a.t);
- const opp=A.filter(v=>v.falta!=null&&v.t>0&&v.falta<=40000).map(v=>({v,falta:v.falta,extra:(v.nb-v.bt)/2})).filter(o=>o.extra>0).sort((a,b)=>a.falta/a.extra-b.falta/b.extra).slice(0,6);
+ const opp=A.filter(v=>v.p>0&&nextF(v.p)).map(v=>{const nx=nextF(v.p),f=nx[0]-v.p;return{v,falta:f,extra:(nx[1]-v.bp)/2,nota:v.i<=0?'sem projeção':v.i>=f?'a projeção cobre se pagar':'projeção '+nb(v.i)+', não cobre'}}).filter(o=>o.extra>0&&o.falta<=40000).sort((a,b)=>a.falta/a.extra-b.falta/b.extra).slice(0,6);
  const st=k=>{const r=L.filter(v=>v.v.st[k]).map(v=>({v,n:v.v.st[k][0],b:v.v.st[k][1]})).sort((a,b)=>k==='vh'||k==='va'?b.b-a.b:b.n-a.n||b.b-a.b);return{r,n:soma(r,x=>x.n),b:soma(r,x=>x.b)}};
  const D={};for(const v of L)for(const k in v.v.d){const a=D[k]||(D[k]=[0,0,0,0]);v.v.d[k].forEach((x,i)=>a[i]+=x)}
  return{L,A,m,opp,st,D,cur,gp:soma(A,v=>v.bp)/2,gt:soma(A,v=>v.bt)/2,p:soma(A,v=>v.p),t:soma(A,v=>v.t),bp:soma(A,v=>v.bp),bt:soma(A,v=>v.bt)}}
@@ -228,7 +228,7 @@ function mudou(){const k=Object.keys(HIST).filter(d=>d<DATA.day&&d.slice(0,7)===
 const refV=k=>{const a=k==='desbq'?'desb':k,t=M.L.flatMap(v=>v.v.tr).filter(x=>x[1]===a);return t.length&&['desb','anu','banc'].includes(a)?`${pl(t.length,'refin vale','refins valem')} ${R$(soma(t,x=>x[2]))} de ponderação.`:''};
 const saldoT=()=>{const L=M.L.filter(v=>v.v.sal[0]).sort((a,b)=>b.v.sal[1]-a.v.sal[1]);return{L,n:soma(L,v=>v.v.sal[0]),b:soma(L,v=>v.v.sal[1]),vn:soma(L,v=>v.v.sal[2]),vb:soma(L,v=>v.v.sal[3])}};
 function rHoje(){const d=DATA,td=M.D[d.day]||[0,0,0,0],mf=CFG.mf/CFG.du,md=CFG.md/CFG.du,W=semana(),cp=soma(M.L,v=>v.v.cpf),on=M.A.length||1,sv=d.dmax<d.day,S=saldoT();
- const q=(l,v,m)=>`<div><small>${l}</small><b>${v?kk(v):'nada ainda'}</b>${met(v,m)}<small>${pc(v/m)} da meta de ${kk(m)}</small></div>`;
+ const q=(l,v,m)=>`<div><small>${l}</small><b>${v?kk(v):'nada ainda'}</b>${met(v,m*on)}<small>${kk(v/on)} por vendedor, meta ${kk(m)}</small></div>`;
  const X=expL().filter(e=>e.n>=0&&e.n<=15);
  const L=M.L.filter(v=>v.v.cpf||(v.v.d[d.day]||[]).some(x=>x)).map(v=>({v,x:v.v.d[d.day]||[0,0,0,0]})).sort((a,b)=>b.x[1]-a.x[1]||b.x[0]-a.x[0]),z=M.A.filter(v=>!v.v.cpf);
  const vh=M.st('vh'),lk=etapas().filter(e=>!['vh','va'].includes(e.k)&&e.n).slice(0,4).map(e=>`${ST[e.k]().toLowerCase()} ${nb(e.n)}`).join(', ');
@@ -300,7 +300,7 @@ function rCoord(sub){const d=DATA,A=M.A,m=M.m,T=A.reduce((a,v)=>{for(const k of[
  const li=v=>ln(esc(v.nome),`${v.meses!=null?casa(v.meses)+' · ':temE?'sem data de entrada · ':''}${v.foco[0].toLowerCase()}, ${v.foco[1]}`,kk(v.t),'#v/'+v.code),X=expL(),nB=A.filter(v=>v.bp).length;
  $('coord').innerHTML=`<section class="card ganho"><div class="t"><span>Meu ganho garantido</span><button type="button" class="olho" id="olho">${CFG.olho?'esconder':'mostrar'}</button></div><div class="v">${ganho(M.gp)}</div><div class="s">50% de ${ganho(M.bp)}, só o que já pagou</div>
  <div class="tri dois"><div><small>Se a projeção pagar</small><b class="${M.gt>M.gp?'g':''}">${d.curto?'–':ganho(M.gt)}</b><small>${d.curto?'falta o de 30 dias':'até '+dm(d.ult)}</small></div><div><small>Com bônus</small><b>${nB} de ${A.length}</b><small>${pl(A.length-nB,'abaixo','abaixo')} de R$ 60 mil</small></div></div>${mudou()}</section>`
- +(M.opp.length?card('Com quem trabalhar','rende mais pra ti',tb(['Vendedor','Falta','Pra ti'],M.opp.map(o=>({v:o.v.code,s:`${nb(o.v.t)} pra ${nb(o.v.t+o.falta)}`,c:[esc(o.v.nome),`<b>${R$(o.falta)}</b>`,`<b class="g">+${ganho(o.extra)}</b>`]})))+(d.curto?'':'<p class="hint" style="margin:10px 0 0">Já conta a projeção.</p>')):'')
+ +(M.opp.length?card('Com quem trabalhar','rende mais pra ti',tb(['Vendedor','Falta','Pra ti'],M.opp.map(o=>({v:o.v.code,s:d.curto?'':o.nota,c:[esc(o.v.nome),`<b>${R$(o.falta)}</b>`,`<b class="g">+${ganho(o.extra)}</b>`]})))+'<p class="hint" style="margin:10px 0 0">Falta contada em cima do que já pagou.</p>'):'')
  +`<section class="card" id="exp"><h2>Em experiência${X.length?` <small>${pl(X.length,'pessoa','pessoas')}</small>`:''}</h2>${X.length?X.map(expC).join('')+'<div class="leg"><span><i style="background:var(--bar2)"></i>pago</span><span><i style="background:var(--or)"></i>projeção</span><span>a linha marca os R$ 60 mil</span></div>':'<p class="hint">Falta preencher quando vence a experiência de cada um.</p><a class="btn sec" href="#ajustes" style="text-decoration:none">Preencher datas</a>'}</section>`
  +(d.curto?curtoTx():card('Onde mexer na sala','comparada com os 3 primeiros',tb(['Etapa','Sala','Top 3','Dá pra ganhar'],et.map(e=>({c:[e[0],pc(e[1]),pc(e[2]),e[3]>0?`<b class="g">${kk(e[3])}</b>`:'–']})))+`<p class="hint" style="margin:10px 0 0">Desbloqueado a mais em 14 dias, se a sala fizesse igual aos 3 primeiros.</p>`)
  +card('Fora do padrão',temE?'com 3 meses ou mais':'',(fp.length?`<ul class="lst">${fp.map(li).join('')}</ul>`:'<p class="g" style="margin:0"><b>Ninguém fora do padrão</b></p>')+(temE?'':'<p class="hint" style="margin:8px 0 0">Preenche a entrada de cada um nos ajustes pra separar veterano de novo.</p>'))
@@ -391,10 +391,10 @@ function ajustes(){const X=fora(),E={},P={};for(const x of String(CFG.ent||'').m
  const nm=c=>{const v=M&&M.L.find(x=>x.code===c),f=DATA&&DATA.S[c]&&DATA.S[c].full;return v?v.nome:f?f.split(' - ').slice(1).join(' ').split(' ').slice(0,2).map(cap).join(' '):''};
  const cs=[...new Set([...(M?M.A.map(v=>v.code):[]),...X].filter(c=>nm(c)))].sort((a,b)=>X.has(a)-X.has(b)||nm(a).localeCompare(nm(b),'pt-BR'));
  $('cfgC').innerHTML=`<div class="fh"><h2>Ajustes</h2><button type="button" class="btn sec" data-fecha>Fechar</button></div>
- <div class="cp"><label class="f">Formalizado na semana<input id="cMf" inputmode="numeric" value="${nb(CFG.mf)}"></label><label class="f">Desbloqueado na semana<input id="cMd" inputmode="numeric" value="${nb(CFG.md)}"></label><label class="f">CPFs por dia<input id="cCpf" inputmode="numeric" value="${CFG.cpf}"></label><label class="f">Dias úteis na semana<input id="cDu" inputmode="numeric" value="${CFG.du}"></label></div>
+ <div class="cp"><label class="f">Formalizado na semana, por vendedor<input id="cMf" inputmode="numeric" value="${nb(CFG.mf)}"></label><label class="f">Desbloqueado na semana, por vendedor<input id="cMd" inputmode="numeric" value="${nb(CFG.md)}"></label><label class="f">CPFs por dia<input id="cCpf" inputmode="numeric" value="${CFG.cpf}"></label><label class="f">Dias úteis na semana<input id="cDu" inputmode="numeric" value="${CFG.du}"></label></div>
  <h3>Equipe</h3>${cs.length?cs.map(c=>`<div class="pes${X.has(c)?' fora':''}" data-c="${c}"><div class="l"><span>${esc(nm(c))} <span class="m" style="font-weight:400">${c}</span></span><button type="button" data-sai="${c}">${X.has(c)?'Voltar':'Saiu'}</button></div>${X.has(c)?'':`<div class="cp" style="margin-top:6px"><label class="f">Entrou em<input data-e inputmode="numeric" placeholder="mm/aaaa" value="${esc(E[c]||'')}"></label><label class="f">Experiência vence<input data-p inputmode="numeric" placeholder="dd/mm/aaaa" value="${esc(P[c]||'')}"></label></div>`}</div>`).join(''):'<p class="hint">A lista aparece depois que tu abrir o digitados.</p>'}
  <details><summary>Colar as datas de uma vez</summary><label class="f">Código e mês de entrada, ou código e data da experiência<textarea id="cCola" rows="4" placeholder="1234 07/2026, 1234 13/01/2027"></textarea></label><button type="button" class="btn sec" id="cColar" style="margin-top:8px;width:100%">Preencher</button></details>
- <button type="button" class="btn" id="cSave" style="width:100%;margin-top:14px">Salvar</button><p class="hint" style="margin:12px 0 0">Tudo fica só neste celular. Versão 8.1</p>`;
+ <button type="button" class="btn" id="cSave" style="width:100%;margin-top:14px">Salvar</button><p class="hint" style="margin:12px 0 0">Tudo fica só neste celular. Versão 8.4</p>`;
  const n=id=>Number($(id).value.replace(/\D/g,''))||0;
  const junta=()=>{const eO=Object.assign({},E),pO=Object.assign({},P);$('cfgC').querySelectorAll('.pes').forEach(p=>{const e=p.querySelector('[data-e]');if(!e)return;const x=p.querySelector('[data-p]').value.trim();e.value.trim()?eO[p.dataset.c]=e.value.trim():delete eO[p.dataset.c];x?pO[p.dataset.c]=x:delete pO[p.dataset.c]});
   CFG=Object.assign({},CFG,{mf:n('cMf')||CFG.mf,md:n('cMd')||CFG.md,cpf:n('cCpf')||12,du:n('cDu')||5,ent:Object.entries(eO).map(x=>x.join(' ')).join(', '),exp:Object.entries(pO).map(x=>x.join(' ')).join(', ')})};
@@ -405,7 +405,7 @@ function ajustes(){const X=fora(),E={},P={};for(const x of String(CFG.ent||'').m
 $('cfgBtn').onclick=()=>abre('#ajustes');document.querySelectorAll('[data-abrir]').forEach(b=>b.onclick=()=>$('file').click());
 
 /* ---------- começo ---------- */
-const c0=LS.get('cfg');if(c0)CFG=Object.assign(CFG,c0);if(!CFG.v8){const s=fora();['5085','4736','9637','9822','1506'].forEach(c=>s.add(c));CFG.hide=[...s].join(',');CFG.v8=1;LS.set('cfg',CFG)}
+const c0=LS.get('cfg');if(c0)CFG=Object.assign(CFG,c0);if(!CFG.v8){const s=fora();['5085','4736','9637','9822','1506'].forEach(c=>s.add(c));CFG.hide=[...s].join(',');CFG.v8=1;LS.set('cfg',CFG)}if(!CFG.v82){const s=fora();s.add('9532');CFG.hide=[...s].join(',');CFG.v82=1;LS.set('cfg',CFG)}if(!CFG.v84){CFG.mf=1250000;CFG.md=900000;CFG.v84=1;LS.set('cfg',CFG)}
 TRACK=LS.get('track')||{};HIST=LS.get('hist')||{};MES=LS.get('mes')||{};if(!Object.keys(MES).length){const h0=LS.get('atual');if(h0&&h0.v===8&&h0.temPag){MES[h0.day.slice(0,7)]={d:h0.day,s:Object.fromEntries(Object.entries(h0.S).map(([c,v])=>[c,v.pago]))};LS.set('mes',MES)}}const a0=LS.get('atual');if(a0&&a0.v===8)DATA=a0;render();
 if('serviceWorker'in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
